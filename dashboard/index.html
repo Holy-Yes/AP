@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroPest AI — Drone Pest Detection Dashboard</title>
+  <meta name="description"
+    content="CNN-powered pest detection dashboard for drone-captured agricultural imagery. Detects Spider Mite infestations in real-time." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-deep: #050b18;
+      --bg-card: #0d1b2e;
+      --bg-glass: rgba(13, 27, 46, 0.85);
+      --border: rgba(99, 179, 237, 0.15);
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --glow: 0 0 30px rgba(56, 189, 248, 0.15);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated Background ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(56, 189, 248, 0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(129, 140, 248, 0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(5, 11, 24, 0.9);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+    }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span {
+      color: var(--accent);
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.4);
+      }
+
+      50% {
+        opacity: 0.8;
+        box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+      }
+    }
+
+    /* ── Hero ─────────────────────────────────────────────── */
+    .hero {
+      padding: 48px 0 32px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* ── Stats Bar ────────────────────────────────────────── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 32px 0;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ── Main Grid ────────────────────────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    /* ── Card ─────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      backdrop-filter: blur(8px);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: linear-gradient(var(--accent), var(--accent2));
+    }
+
+    /* ── Upload Zone ──────────────────────────────────────── */
+    .upload-zone {
+      border: 2px dashed rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .upload-zone.drag-over {
+      transform: scale(1.01);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .upload-text {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .upload-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .upload-btn {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 10px 24px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.3);
+    }
+
+    .upload-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    /* ── Preview ──────────────────────────────────────────── */
+    #preview-container {
+      display: none;
+      margin-top: 16px;
+    }
+
+    #preview-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Demo Samples ─────────────────────────────────────── */
+    .demo-samples {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .demo-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .demo-item {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .demo-item:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .demo-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 2px;
+      color: var(--text);
+    }
+
+    .demo-item-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ── Analyze Button ───────────────────────────────────── */
+    #analyze-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 24px rgba(14, 165, 233, 0.35);
+      display: none;
+    }
+
+    #analyze-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(14, 165, 233, 0.45);
+    }
+
+    #analyze-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── Loading Spinner ──────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Result Panel ─────────────────────────────────────── */
+    #result-panel {
+      display: none;
+    }
+
+    .analysis-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(129, 140, 248, 0.1);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      color: var(--accent2);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .analysis-btn:hover {
+      background: rgba(129, 140, 248, 0.2);
+      border-color: var(--accent2);
+    }
+
+    .analysis-btn.active {
+      background: var(--accent2);
+      color: #fff;
+    }
+
+    .result-class {
+      font-size: 32px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .result-class.healthy {
+      color: var(--green);
+    }
+
+    .result-class.pest {
+      color: var(--red);
+    }
+
+    .alert-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 20px;
+    }
+
+    .alert-badge.none {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .alert-badge.low {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--yellow);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .alert-badge.medium {
+      background: rgba(251, 146, 60, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(251, 146, 60, 0.3);
+    }
+
+    .alert-badge.high {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      animation: pulse-alert 1.5s infinite;
+    }
+
+    @keyframes pulse-alert {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.3);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px rgba(248, 113, 113, 0);
+      }
+    }
+
+    /* ── Confidence Bars ──────────────────────────────────── */
+    .conf-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .conf-row {}
+
+    .conf-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .conf-name {
+      font-weight: 500;
+    }
+
+    .conf-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+
+    .conf-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 0%;
+    }
+
+    .conf-fill.healthy {
+      background: linear-gradient(90deg, #34d399, #6ee7b7);
+    }
+
+    .conf-fill.spider-mite {
+      background: linear-gradient(90deg, #f87171, #fca5a5);
+    }
+
+    /* ── Inference Meta ───────────────────────────────────── */
+    .meta-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .meta-chip {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+    }
+
+    /* ── History Table ────────────────────────────────────── */
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .history-table th {
+      text-align: left;
+      padding: 8px 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .history-table tr:hover td {
+      background: rgba(56, 189, 248, 0.03);
+    }
+
+    .history-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .sev-badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .sev-none {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+    }
+
+    .sev-low {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--yellow);
+    }
+
+    .sev-medium {
+      background: rgba(251, 146, 60, 0.15);
+      color: #fb923c;
+    }
+
+    .sev-high {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--red);
+    }
+
+    .empty-history {
+      text-align: center;
+      padding: 32px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .empty-history .empty-icon {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    /* ── Full Width Card ──────────────────────────────────── */
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* ── Error Toast ──────────────────────────────────────── */
+    #error-toast {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: rgba(248, 113, 113, 0.15);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--red);
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      z-index: 1000;
+      max-width: 360px;
+      backdrop-filter: blur(8px);
+      animation: slide-in 0.3s ease;
+    }
+
+    @keyframes slide-in {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .full-width {
+        grid-column: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="wrapper">
+      <div class="header-inner">
+        <div class="logo">
+          <div class="logo-icon">🌿</div>
+          <div>
+            <div class="logo-text">Agro<span>Pest</span> AI</div>
+            <div class="logo-sub">Drone Pest Detection System</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="optimize-btn" class="secondary-btn" title="Optimize for Edge Device (Int8 Quantization)"
+            onclick="optimizeEngine()">
+            <span>⚡ Optimize Engine</span>
+          </button>
+          <button class="secondary-btn" id="history-toggle">
+            <span>📅 History</span>
+          </button>
+        </div>
+        <div class="status-pill">
+          <div class="status-dot" id="status-dot"></div>
+          <span id="status-text">Connecting…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Hero ───────────────────────────────────────────────────────────────── -->
+  <div class="wrapper">
+    <div class="hero">
+      <div class="hero-badge">🛸 EfficientNet-B3 · GPU Accelerated · Real-time</div>
+      <h1>Precision Pest Detection<br />from Drone Imagery</h1>
+      <p>Upload a plant image to instantly detect Spider Mite infestations using our CNN model trained on PlantVillage
+        data.</p>
+    </div>
+
+    <!-- ── Stats Bar ──────────────────────────────────────────────────────── -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Images Analyzed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-alerts" style="color: var(--red)">0</div>
+        <div class="stat-label">Pest Alerts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-latency">—</div>
+        <div class="stat-label">Avg Latency (ms)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-accuracy" style="color: var(--green)">—</div>
+        <div class="stat-label">Model Accuracy</div>
+      </div>
+    </div>
+
+    <!-- ── Main Grid ──────────────────────────────────────────────────────── -->
+    <div class="main-grid">
+
+      <!-- Upload Card -->
+      <div class="card">
+        <div class="card-title">Image Upload</div>
+
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-text">Drop an image here</div>
+          <div class="upload-sub">JPEG, PNG, BMP supported</div>
+          <label for="file-input" class="upload-btn">Browse Files</label>
+          <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp" />
+        </div>
+
+        <div id="preview-container">
+          <img id="preview-img" alt="Preview" />
+        </div>
+
+        <button id="analyze-btn" onclick="analyzeImage()">
+          🔬 Analyze Image
+        </button>
+
+        <!-- Demo Mode -->
+        <div class="demo-samples">
+          <div class="demo-title">Quick Demo</div>
+          <div class="demo-grid" id="demo-grid">
+            <!-- Populated by JS -->
+            <div style="font-size: 12px; color: var(--text-muted);">Loading demos...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card">
+        <div class="card-title">Detection Result</div>
+
+        <div id="placeholder-result" style="text-align:center; padding: 40px 0; color: var(--text-muted);">
+          <div style="font-size: 48px; margin-bottom: 12px;">🔍</div>
+          <div>Upload an image to see detection results</div>
+        </div>
+
+        <div id="result-panel">
+          <div class="result-class" id="result-class-name">—</div>
+          <div class="alert-badge none" id="alert-badge">No Alert</div>
+
+          <div class="conf-bars" id="conf-bars"></div>
+
+          <div class="meta-row" id="meta-row"></div>
+
+          <button class="analysis-btn" id="show-analysis-btn" onclick="toggleAnalysis()" style="display:none;">
+            🎯 Show Explainability (Grad-CAM)
+          </button>
+        </div>
+      </div>
+
+      <!-- History Table -->
+      <div class="card full-width">
+        <div class="card-title">Detection History</div>
+        <div id="history-container">
+          <div class="empty-history">
+            <div class="empty-icon">📋</div>
+            <div>No detections yet — analyze an image to get started</div>
+          </div>
+        </div>
+        <div class="history-footer"
+          style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
+          <button onclick="exportBatchReport()" class="analysis-btn"
+            style="width: auto; padding: 10px 20px; background: var(--green); margin: 0;">
+            📄 Export Industrial Batch Report (PDF)
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Error Toast ─────────────────────────────────────────────────────────── -->
+  <div id="error-toast"></div>
+
+  <!-- ── Scripts ────────────────────────────────────────────────────────────── -->
+  <script>
+    // ── State ──────────────────────────────────────────────────────────────────
+    let history = [];
+    let totalLatency = 0;
+    let selectedFile = null;
+
+    // ── Health Check ───────────────────────────────────────────────────────────
+    async function checkHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const dot = document.getElementById('status-dot');
+        const txt = document.getElementById('status-text');
+        if (data.model_loaded) {
+          dot.style.background = '#34d399';
+          txt.textContent = `Model Ready · ${data.device.toUpperCase()}`;
+          document.getElementById('stat-accuracy').textContent = '≥92%';
+        } else {
+          dot.style.background = '#fbbf24';
+          txt.textContent = 'Model Not Loaded';
+        }
+      } catch {
+        document.getElementById('status-dot').style.background = '#f87171';
+        document.getElementById('status-text').textContent = 'API Offline';
+      }
+    }
+    checkHealth();
+    setInterval(checkHealth, 30000);
+
+    // ── Drag & Drop ────────────────────────────────────────────────────────────
+    const zone = document.getElementById('upload-zone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+
+    document.getElementById('file-input').addEventListener('change', e => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('preview-img').src = ev.target.result;
+        document.getElementById('preview-container').style.display = 'block';
+        document.getElementById('analyze-btn').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Analyze ────────────────────────────────────────────────────────────────
+    async function analyzeImage() {
+      if (!selectedFile) return;
+
+      const btn = document.getElementById('analyze-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Analyzing…';
+
+      try {
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+
+        const res = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || 'Inference failed');
+
+        showResult(data);
+        addToHistory(data);
+        updateStats(data);
+
+        // Update Explainability state
+        document.getElementById('show-analysis-btn').style.display = 'flex';
+        document.getElementById('show-analysis-btn').classList.remove('active');
+        document.getElementById('show-analysis-btn').innerHTML = '🎯 Show Explainability (Grad-CAM)';
+        window.lastAnalyzedFile = selectedFile;
+        window.isHeatmapShowing = false;
+        window.originalImageUrl = document.getElementById('preview-img').src;
+
+      } catch (e) {
+        console.error(e);
+        showError("Analysis failed: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🔬 Analyze Image';
+      }
+    }
+
+    // ── Demo Samples Logic ───────────────────────────────────────────────────
+    async function loadDemos() {
+      try {
+        const res = await fetch('/api/demo-samples');
+        const samples = await res.json();
+        const grid = document.getElementById('demo-grid');
+        grid.innerHTML = '';
+
+        samples.forEach(sample => {
+          const item = document.createElement('div');
+          item.className = 'demo-item';
+          item.onclick = () => useDemo(sample);
+          item.innerHTML = `
+          <div class="demo-item-name">${sample.name}</div>
+          <div class="demo-item-label">Expected: ${sample.label}</div>
+        `;
+          grid.appendChild(item);
+        });
+      } catch (e) {
+        console.error("Failed to load demos", e);
+      }
+    }
+
+    async function useDemo(sample) {
+      try {
+        // Show loading in preview
+        document.getElementById('upload-zone').style.display = 'none';
+        const previewCont = document.getElementById('preview-container');
+        const previewImg = document.getElementById('preview-img');
+        previewCont.style.display = 'block';
+        previewImg.style.opacity = '0.5';
+
+        // Fetch the image from the API
+        const res = await fetch(`/api/samples/${sample.path}`);
+        const blob = await res.blob();
+
+        // Create a File object
+        const file = new File([blob], `${sample.id}.jpg`, { type: "image/jpeg" });
+
+        // Handle it like a normal upload
+        handleFile(file);
+        previewImg.style.opacity = '1';
+
+      } catch (e) {
+        showError("Failed to load demo image");
+        console.error(e);
+      }
+    }
+
+    // Initial calls
+    loadDemos();
+
+    // ── Explainability Logic ──────────────────────────────────────────────────
+    async function toggleAnalysis() {
+      const btn = document.getElementById('show-analysis-btn');
+      const img = document.getElementById('preview-img');
+
+      if (window.isHeatmapShowing) {
+        // Revert to original
+        img.src = window.originalImageUrl;
+        btn.classList.remove('active');
+        btn.innerHTML = '🎯 Show Explainability (Grad-CAM)';
+        window.isHeatmapShowing = false;
+        return;
+      }
+
+      // Show heatmap
+      try {
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner"></div> Generating Heatmap...';
+
+        const formData = new FormData();
+        formData.append('image', window.lastAnalyzedFile);
+
+        const res = await fetch('/api/explain', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!res.ok) throw new Error("Heatmap generation failed");
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+
+        img.src = url;
+        btn.classList.add('active');
+        btn.innerHTML = '👁️ Hide Explainability';
+        window.isHeatmapShowing = true;
+
+      } catch (e) {
+        console.error(e);
+        showError("Failed to generate explainability map");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function optimizeEngine() {
+      const btn = document.getElementById('optimize-btn');
+      try {
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner"></div> Optimizing...';
+
+        const res = await fetch('/api/optimize', { method: 'POST' });
+        const data = await res.json();
+
+        if (data.status === 'optimized') {
+          btn.innerHTML = '✅ Engine Optimized (Int8)';
+          btn.classList.add('active');
+          showSuccess("Model localized for Edge Device successfully! (Int8 Quantized)");
+          checkHealth(); // Refresh status dot
+        }
+      } catch (e) {
+        showError("Optimization failed");
+        btn.innerHTML = '⚡ Optimize Engine';
+        btn.disabled = false;
+      }
+    }
+
+    async function exportBatchReport() {
+      const historyItems = JSON.parse(localStorage.getItem('pest_history') || '[]');
+      if (historyItems.length === 0) {
+        showError("No history available to generate report");
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/batch-report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ results: historyItems })
+        });
+
+        if (!res.ok) throw new Error("Report generation failed");
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Batch_Pest_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        showSuccess("Batch report exported successfully!");
+      } catch (e) {
+        showError("Failed to export batch report");
+      }
+    }
+
+    function showSuccess(msg) {
+      const existing = document.querySelector('.toast.success');
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.className = 'toast success';
+      toast.innerHTML = `✅ ${msg}`;
+      document.body.appendChild(toast);
+      setTimeout(() => { if (toast.parentNode) toast.remove(); }, 3000);
+    }
+
+    // ── Show Result ────────────────────────────────────────────────────────────
+    function showResult(data) {
+      document.getElementById('placeholder-result').style.display = 'none';
+      const panel = document.getElementById('result-panel');
+      panel.style.display = 'block';
+
+      // Class name
+      const cls = document.getElementById('result-class-name');
+      cls.textContent = data.predicted_class.replace('_', ' ');
+      cls.className = 'result-class ' + (data.predicted_class === 'Healthy' ? 'healthy' : 'pest');
+
+      // Alert badge
+      const badge = document.getElementById('alert-badge');
+      const sev = data.severity.toLowerCase();
+      badge.textContent = data.alert ? `⚠️ ${data.severity} Alert` : '✅ No Pest Detected';
+      badge.className = `alert-badge ${sev}`;
+
+      // Confidence bars
+      const barsEl = document.getElementById('conf-bars');
+      barsEl.innerHTML = '';
+      for (const [cls_name, score] of Object.entries(data.confidence_scores)) {
+        const pct = (score * 100).toFixed(1);
+        const fillClass = cls_name === 'Healthy' ? 'healthy' : 'spider-mite';
+        barsEl.innerHTML += `
+        <div class="conf-row">
+          <div class="conf-header">
+            <span class="conf-name">${cls_name.replace('_', ' ')}</span>
+            <span class="conf-pct">${pct}%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill ${fillClass}" data-width="${pct}" style="width:0%"></div>
+          </div>
+        </div>`;
+      }
+      // Animate bars
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.conf-fill').forEach(el => {
+          el.style.width = el.dataset.width + '%';
+        });
+      });
+
+      // Meta chips
+      document.getElementById('meta-row').innerHTML = `
+      <div class="meta-chip">⏱ ${data.inference_time_ms}ms</div>
+      <div class="meta-chip">🎯 ${(data.confidence * 100).toFixed(1)}% confidence</div>
+      <div class="meta-chip">${data.tta_used ? '🔄 TTA on' : '⚡ Fast mode'}</div>
+    `;
+    }
+
+    // ── History ────────────────────────────────────────────────────────────────
+    function addToHistory(data) {
+      history.unshift(data);
+      if (history.length > 50) history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-container');
+      if (history.length === 0) {
+        container.innerHTML = `<div class="empty-history"><div class="empty-icon">📋</div><div>No detections yet</div></div>`;
+        return;
+      }
+      let rows = history.map((d, i) => {
+        const sev = d.severity.toLowerCase();
+        const conf = (d.confidence * 100).toFixed(1);
+        return `<tr>
+        <td>${i + 1}</td>
+        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${d.image}</td>
+        <td style="font-weight:600; color:${d.predicted_class === 'Healthy' ? 'var(--green)' : 'var(--red)'}">${d.predicted_class.replace('_', ' ')}</td>
+        <td><span class="sev-badge sev-${sev}">${d.severity}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace">${conf}%</td>
+        <td style="font-family:'JetBrains Mono',monospace; color:var(--text-muted)">${d.inference_time_ms}ms</td>
+      </tr>`;
+      }).join('');
+
+      container.innerHTML = `
+      <table class="history-table">
+        <thead><tr>
+          <th>#</th><th>Image</th><th>Class</th>
+          <th>Severity</th><th>Confidence</th><th>Latency</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    // ── Stats ──────────────────────────────────────────────────────────────────
+    function updateStats(data) {
+      document.getElementById('stat-total').textContent = history.length;
+      const alerts = history.filter(h => h.alert).length;
+      document.getElementById('stat-alerts').textContent = alerts;
+
+      totalLatency += data.inference_time_ms;
+      const avg = (totalLatency / history.length).toFixed(0);
+      document.getElementById('stat-latency').textContent = avg;
+    }
+
+    // ── Error Toast ────────────────────────────────────────────────────────────
+    function showError(msg) {
+      const toast = document.getElementById('error-toast');
+      toast.textContent = '❌ ' + msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 5000);
+    }
+  </script>
+</body>
+
+</html>

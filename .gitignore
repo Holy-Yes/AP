@@ -1,0 +1,33 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+
+# IDE / System files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Project-specific generated outputs and data
+PlantVillage/
+data/
+models/
+logs/
+outputs/
+
+# Temporary / diagnostic files in root
+heatmap_test.jpg
+dataset_verification_results.json
+test_results.json
+test_results.txt
+*.pdf
